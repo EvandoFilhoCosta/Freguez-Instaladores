@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ehUuid, uuidv7 } from "./ids";
-import { comandoGaveta, cp850, CupomEscPos, etiquetaTspl } from "./impressao";
+import { comandoGaveta, cp850, CupomEscPos, etiquetaTspl, etiquetaZpl } from "./impressao";
 
 const texto = (b: number[]) => String.fromCharCode(...b);
 
@@ -69,5 +69,38 @@ describe("etiquetaTspl", () => {
   });
   it("recusa quantidade inválida", () => {
     expect(() => etiquetaTspl(d, 0)).toThrow();
+  });
+  it("tag 40x60 de 2 colunas: página com as duas colunas e linha ímpar só com a da esquerda", () => {
+    const t = texto(etiquetaTspl({ ...d, codigo: "2000000000015" }, 5, "40x60x2"));
+    expect(t).toContain("SIZE 82 mm,60 mm");
+    expect(t).toContain("DIRECTION 0"); // girada: o furo sai do lado de baixo no rolo
+    expect(t).toContain("PRINT 2,1"); // 4 tags = 2 linhas
+    expect(t).toContain("PRINT 1,1"); // a 5ª
+    expect(t.split('"EAN13"').length - 1).toBe(3); // 2 colunas + a sobra
+    expect(t).toMatch(/BARCODE 3\d\d,\d+,"EAN13"/); // 2ª coluna começa em 42 mm (336 pontos)
+  });
+  it("ponto do meio (Preta / G · Ref) sai no CP850, não como ?", () => {
+    expect(cp850("G · R")).toEqual([0x47, 0x20, 0xfa, 0x20, 0x52]);
+  });
+  it("tag com quantidade par não tem linha de sobra", () => {
+    const t = texto(etiquetaTspl(d, 2, "40x60x2"));
+    expect(t.match(/PRINT /g)).toHaveLength(1);
+    expect(t.match(/BARCODE /g)).toHaveLength(2);
+  });
+});
+
+describe("etiquetaZpl", () => {
+  const d = { nome: "Camiseta Básica", detalhe: "M / Azul · CAM-0001", preco: "R$ 49,90", codigo: "2000000000015" };
+  it("tag 40x60 de 2 colunas: linha de 82 mm com as duas tags e sobra ímpar só na esquerda", () => {
+    const t = new TextDecoder().decode(new Uint8Array(etiquetaZpl(d, 3, "40x60x2")));
+    expect(t).toContain("^PW656^LL480^LH0,0^POI");
+    expect(t).toContain("^PQ1^XZ");
+    expect(t.match(/\^BEN/g)).toHaveLength(3);
+    expect(t).toContain("M / Azul · CAM-0001"); // UTF-8 com ^CI28
+  });
+  it("tira ^ e ~ do texto (são comandos ZPL)", () => {
+    const t = new TextDecoder().decode(new Uint8Array(etiquetaZpl({ ...d, nome: "Bota^XZ~JR" }, 1)));
+    expect(t).not.toContain("Bota^XZ");
+    expect(t.match(/\^XZ/g)).toHaveLength(1);
   });
 });

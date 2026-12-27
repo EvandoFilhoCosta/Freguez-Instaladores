@@ -1,4 +1,4 @@
-import { formatarDinheiro, TAMANHOS_ETIQUETA, type TamanhoEtiqueta } from "@freguez/core";
+import { formatarDinheiro, NOMES_ETIQUETA, TAMANHOS_ETIQUETA, type TamanhoEtiqueta } from "@freguez/core";
 import { cn } from "@freguez/ui";
 import { useEffect, useMemo, useState } from "react";
 import { Button, Dialogo, Erro, Rodape, Rotulo } from "./componentes";
@@ -87,7 +87,7 @@ export function DialogoImpressoras({ aoFechar }: { aoFechar: () => void }) {
         </fieldset>
 
         <fieldset className="flex flex-col gap-3">
-          <legend className="mb-2 font-semibold">Impressora de etiquetas (TSPL)</legend>
+          <legend className="mb-2 font-semibold">Impressora de etiquetas</legend>
           <div>
             <Rotulo htmlFor="imp-etq">Impressora</Rotulo>
             <select id="imp-etq" value={cfg.etiqueta ?? ""} onChange={(e) => mudar({ etiqueta: e.target.value || null })} className={campo}>
@@ -99,10 +99,18 @@ export function DialogoImpressoras({ aoFechar }: { aoFechar: () => void }) {
             <select id="imp-tam" value={cfg.tamanho} onChange={(e) => mudar({ tamanho: e.target.value as TamanhoEtiqueta })} className={campo}>
               {TAMANHOS_ETIQUETA.map((t) => (
                 <option key={t} value={t}>
-                  {t.replace("x", " × ")}
+                  {NOMES_ETIQUETA[t]}
                 </option>
               ))}
             </select>
+          </div>
+          <div>
+            <Rotulo htmlFor="imp-ling">Linguagem da impressora</Rotulo>
+            <select id="imp-ling" value={cfg.linguagem} onChange={(e) => mudar({ linguagem: e.target.value as ConfigImpressao["linguagem"] })} className={campo}>
+              <option value="tspl">TSPL — Elgin L42, Argox, TSC e a maioria das chinesas</option>
+              <option value="zpl">ZPL — Zebra, Rongta (driver ZPL) e compatíveis</option>
+            </select>
+            <p className="mt-1 text-xs text-ink-muted">Se a etiqueta de teste não sair ou sair com letras estranhas, troque a linguagem e teste de novo.</p>
           </div>
           <div>
             <Button

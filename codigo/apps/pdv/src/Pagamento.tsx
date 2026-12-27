@@ -51,7 +51,10 @@ export function Pagamento({
   const [erro, setErro] = useState<string>();
   const [enviando, setEnviando] = useState(false);
 
-  const faltaCpf = !!regras.nfceAutomatica && exigeDocumento(total) && !cliente?.cliente.documento;
+  // Cliente com CNPJ: NF-e (ou espelho da NFA-e). Os outros: NFC-e, se a loja emite e ainda não faz isso em toda venda
+  const podeNota = !!cliente?.cliente.podeNota || (!!regras.emiteNota && !regras.nfceAutomatica && cliente?.cliente.tipo !== "PJ");
+  const comNota = nota && podeNota;
+  const faltaCpf = (!!regras.nfceAutomatica || comNota) && exigeDocumento(total) && !cliente?.cliente.documento;
   const semDinheiro = lista.filter((p) => p.forma !== "dinheiro").reduce((t, p) => t + p.valorCentavos, 0);
   const troco = Math.max(pago - total, 0);
   const cobre = pago >= total && semDinheiro <= total;
@@ -96,7 +99,7 @@ export function Pagamento({
     setEnviando(true);
     setErro(undefined);
     try {
-      await aoConfirmar(lista, crediarioValor ? { parcelas: nParcelas, diaVencimento: dia } : null, nota, recibo && !!cliente?.cliente.whatsapp);
+      await aoConfirmar(lista, crediarioValor ? { parcelas: nParcelas, diaVencimento: dia } : null, comNota, recibo && !!cliente?.cliente.whatsapp);
     } catch (e) {
       // O erro tem que aparecer aqui: esta janela fica por cima de tudo e esconde os avisos da tela de trás
       setErro(e instanceof Error ? e.message : "Não foi possível finalizar a venda.");
@@ -284,10 +287,10 @@ export function Pagamento({
             </div>
           )}
 
-          {cliente?.cliente.podeNota && (
+          {podeNota && (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={nota} onChange={(e) => setNota(e.target.checked)} className="size-4 accent-brand" />
-              Precisa de nota (o painel monta o espelho da NFA-e)
+              {regras.emiteNota ? "Gerar nota fiscal desta venda" : "Precisa de nota (o painel monta o espelho da NFA-e)"}
             </label>
           )}
           {cliente?.cliente.whatsapp && (

@@ -168,6 +168,16 @@ async function contarFila() {
   return f;
 }
 
+/**
+ * Tira da fila um registro que o servidor recusa sempre, com o PIN do dono ou gerente. O servidor guarda
+ * o registro inteiro na auditoria antes (para lançar à mão no painel); só depois ele sai deste computador.
+ */
+export async function descartarDaFila(item: ItemFila, pin: string) {
+  await api("/pdv/sincronizar", { acao: "descartar", pin, erro: item.erro, item: { id: item.id, tipo: item.tipo, ocorridoEm: item.ocorridoEm, dados: item.dados } });
+  await (await local()).tirar(item.id);
+  await contarFila();
+}
+
 let enviando: Promise<void> | null = null;
 /** Envia a fila em ordem. Para no primeiro sinal de falta de internet; erro de regra fica marcado e segue. */
 export function enviarFila(): Promise<void> {

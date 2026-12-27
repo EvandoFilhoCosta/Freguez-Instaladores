@@ -5,10 +5,12 @@ import {
   comandoGaveta,
   CupomEscPos,
   etiquetaTspl,
+  etiquetaZpl,
   formatarData,
   formatarDataHora,
   formatarDinheiro,
   formatarTelefone,
+  type LinguagemEtiqueta,
   type TamanhoEtiqueta,
 } from "@freguez/core";
 import { noDesktop } from "./desktop";
@@ -22,10 +24,12 @@ export type ConfigImpressao = {
   automatico: boolean;
   gaveta: boolean;
   tamanho: TamanhoEtiqueta;
+  /** TSPL (Elgin, Argox, TSC) ou ZPL (Zebra, Rongta com driver ZPL) */
+  linguagem: LinguagemEtiqueta;
 };
 
 // Nada ligado por padrão: cada caixa diz o que tem (impressora de cupom, gaveta, impressora de etiqueta)
-const PADRAO: ConfigImpressao = { cupom: null, etiqueta: null, colunas: 48, automatico: true, gaveta: false, tamanho: "40x25" };
+const PADRAO: ConfigImpressao = { cupom: null, etiqueta: null, colunas: 48, automatico: true, gaveta: false, tamanho: "40x25", linguagem: "tspl" };
 
 export async function lerConfigImpressao(): Promise<ConfigImpressao> {
   return { ...PADRAO, ...((await (await local()).ler<Partial<ConfigImpressao>>("impressao")) ?? {}) };
@@ -140,7 +144,7 @@ export function cupomTeste(cfg: ConfigImpressao): number[] {
 export const gaveta = comandoGaveta;
 
 export function etiquetaProduto(item: ItemCatalogo, copias: number, cfg: ConfigImpressao): number[] {
-  return etiquetaTspl(
+  return (cfg.linguagem === "zpl" ? etiquetaZpl : etiquetaTspl)(
     {
       nome: item.nomeCurto || item.nome,
       detalhe: [item.variacao !== "Padrão" ? item.variacao : null, item.sku].filter(Boolean).join(" · "),

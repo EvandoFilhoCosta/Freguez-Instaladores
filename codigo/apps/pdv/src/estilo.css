@@ -10,23 +10,27 @@ body,
   height: 100%;
 }
 
-/* Cupom 80 mm: só o recibo sai na impressão */
+/* Cupom 80 mm pela janela de impressão: só a AreaImpressao sai, no topo do papel (área útil de 72 mm).
+   O app inteiro (e o diálogo, que é filho dele) vira display:none para não ocupar espaço no papel. */
+.area-impressao {
+  display: none;
+}
 @media print {
   @page {
-    size: 80mm auto;
     margin: 0;
   }
-  body * {
-    visibility: hidden;
+  html,
+  body {
+    height: auto;
+    background: #fff;
   }
-  .imprimir,
-  .imprimir * {
-    visibility: visible;
+  body > :not(.area-impressao) {
+    display: none !important;
   }
-  .imprimir {
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: 80mm;
+  .area-impressao {
+    display: block;
+    width: 72mm;
+    padding: 2mm 3mm;
   }
 }
 

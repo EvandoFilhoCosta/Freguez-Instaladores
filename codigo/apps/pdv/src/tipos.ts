@@ -23,7 +23,7 @@ export type Inicio = {
   dispositivo: { id: string; nome: string; tipo: string };
   loja: { nome: string; telefone: string | null; endereco: Record<string, string | null> | null };
   hoje: string;
-  regras: { venderSemEstoque: boolean; maxParcelas: number; diasSugeridos: number[]; diasMinimos: number; modoExcedente: "A" | "B" | "C"; limiteOfflineCentavos?: number; nfceAutomatica?: boolean; imprimirNfce?: boolean };
+  regras: { venderSemEstoque: boolean; maxParcelas: number; diasSugeridos: number[]; diasMinimos: number; modoExcedente: "A" | "B" | "C"; limiteOfflineCentavos?: number; nfceAutomatica?: boolean; emiteNota?: boolean; imprimirNfce?: boolean };
   sessao: { id: string; fundo: number; abertoEm: string; abertoPor?: string } | null;
   /** Cores, logo e textos do totem escolhidos no painel (Configurações › Caixa e totem) */
   aparencia?: Aparencia;

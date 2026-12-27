@@ -8,6 +8,13 @@ O **Freguez Caixa** e o **Freguez Cadastro** usam sempre o mesmo número de vers
 
 ## Windows: Freguez Caixa e Freguez Cadastro
 
+### 0.7.4 · 27/12/2026
+- **Corrige (caixa):** um registro que o painel recusa não trava mais o fechamento. Depois de 3 recusas aparece **Tirar da fila com o PIN do dono ou gerente**; o registro fica guardado na auditoria do painel.
+- **Corrige (caixa):** cancelar a venda também pede o cancelamento da nota fiscal.
+- **Corrige (caixa):** loja com mais de 1.000 produtos, clientes ou parcelas agora aparece inteira, com ou sem internet.
+- **Corrige (caixa):** em monitor com menos de 1280 de largura (1024x768, por exemplo) a lista de produtos sumia da tela de venda.
+- **Novo (caixa):** opção **Gerar nota fiscal desta venda** na tela de pagamento, quando a loja tem a nota ligada. Toda venda fica registrada, com ou sem nota.
+
 ### 0.7.3 · 06/11/2026
 - **Corrige (totem):** o teclado do CPF deixava digitar mais de 11 números. Agora aceita exatamente 11 no CPF e 4 na confirmação (dia e mês do nascimento ou final do WhatsApp).
 

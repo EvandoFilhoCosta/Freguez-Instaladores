@@ -9,10 +9,10 @@ import {
 import { Badge, cn } from "@freguez/ui";
 import { useEffect, useMemo, useState } from "react";
 import { api, semInternet } from "./api";
-import { Button, CampoDinheiro, Dialogo, Erro, Rodape, Rotulo } from "./componentes";
+import { AreaImpressao, Button, CampoDinheiro, Dialogo, Erro, Rodape, Rotulo } from "./componentes";
 import { comprovanteRecebimento, cupomLinhas, imprimirCupom } from "./impressao";
 import { type ItemFila } from "./local";
-import { abaterCrediarioLocal, buscarClientesLocal, clienteLocal, conferirPinLocal, enfileirar, enviarFila, filaAtual } from "./sincronia";
+import { abaterCrediarioLocal, buscarClientesLocal, clienteLocal, conferirPinLocal, descartarDaFila, enfileirar, enviarFila, filaAtual } from "./sincronia";
 import type { ClienteDetalhe, ClienteResumo, Inicio, ItemCatalogo, ItemVenda } from "./tipos";
 
 type ComPin = <T>(titulo: string, acao: (pin: string) => Promise<T>, subtitulo?: string) => Promise<T | null>;
@@ -355,12 +355,12 @@ export function DialogoReceber({
     return (
       <Dialogo titulo="Recebimento registrado" aoFechar={aoFechar} largura="max-w-md">
         <p className="rounded-md bg-success-soft p-3 text-success">{recibo.mensagem}</p>
-        <div className="imprimir hidden p-3 font-mono text-xs print:block">
+        <AreaImpressao>
           <p>RECEBIMENTO DE CREDIÁRIO</p>
           <p>{c?.cliente.nome}</p>
           <p>{recibo.mensagem}</p>
           <p>{formatarDataHora(new Date().toISOString())}</p>
-        </div>
+        </AreaImpressao>
         <div className="mt-3">
           <Erro>{erro}</Erro>
         </div>
@@ -601,32 +601,36 @@ export function DialogoFechar({ comPin, aoFechar, aoFechado }: { comPin: ComPin;
         <dd className={destaque}>{formatarDinheiro(v)}</dd>
       </div>
     );
+    const quadro = (
+      <>
+        <p className="mb-2 font-semibold">FECHAMENTO DE CAIXA · {operador}</p>
+        <p className="mb-3 text-xs text-ink-muted">{formatarDataHora(new Date().toISOString())}</p>
+        <dl className="flex flex-col gap-1">
+          {linha("Fundo de troco", resumo.fundo)}
+          {Object.entries(resumo.vendas_por_forma).map(([f, v]) => linha(`Vendas · ${FORMAS[f] ?? f}`, v))}
+          {Object.entries(resumo.recebimentos_por_forma).map(([f, v]) => linha(`Crediário recebido · ${FORMAS[f] ?? f}`, v))}
+          {linha("Troco dado", resumo.troco)}
+          {linha("Suprimentos", resumo.suprimentos)}
+          {linha("Sangrias", resumo.sangrias)}
+          {linha("Devoluções em dinheiro", resumo.devolucoes)}
+          {linha("Descontos", resumo.descontos)}
+          <div className="flex justify-between">
+            <dt>Vendas / cancelamentos</dt>
+            <dd>
+              {resumo.vendas_qtd} / {resumo.cancelamentos}
+            </dd>
+          </div>
+          <hr className="my-2 border-line" />
+          {linha("Dinheiro esperado", resumo.esperado_dinheiro)}
+          {linha("Dinheiro contado", resumo.contado)}
+          {linha("Diferença", resumo.diferenca, resumo.diferenca === 0 ? "font-bold text-success" : "font-bold text-danger")}
+        </dl>
+      </>
+    );
     return (
       <Dialogo titulo="Caixa fechado" aoFechar={aoFechado} largura="max-w-md">
-        <div className="imprimir num text-sm">
-          <p className="mb-2 font-semibold print:font-mono">FECHAMENTO DE CAIXA · {operador}</p>
-          <p className="mb-3 text-xs text-ink-muted">{formatarDataHora(new Date().toISOString())}</p>
-          <dl className="flex flex-col gap-1">
-            {linha("Fundo de troco", resumo.fundo)}
-            {Object.entries(resumo.vendas_por_forma).map(([f, v]) => linha(`Vendas · ${FORMAS[f] ?? f}`, v))}
-            {Object.entries(resumo.recebimentos_por_forma).map(([f, v]) => linha(`Crediário recebido · ${FORMAS[f] ?? f}`, v))}
-            {linha("Troco dado", resumo.troco)}
-            {linha("Suprimentos", resumo.suprimentos)}
-            {linha("Sangrias", resumo.sangrias)}
-            {linha("Devoluções em dinheiro", resumo.devolucoes)}
-            {linha("Descontos", resumo.descontos)}
-            <div className="flex justify-between">
-              <dt>Vendas / cancelamentos</dt>
-              <dd>
-                {resumo.vendas_qtd} / {resumo.cancelamentos}
-              </dd>
-            </div>
-            <hr className="my-2 border-line" />
-            {linha("Dinheiro esperado", resumo.esperado_dinheiro)}
-            {linha("Dinheiro contado", resumo.contado)}
-            {linha("Diferença", resumo.diferenca, resumo.diferenca === 0 ? "font-bold text-success" : "font-bold text-danger")}
-          </dl>
-        </div>
+        <div className="num text-sm">{quadro}</div>
+        <AreaImpressao>{quadro}</AreaImpressao>
         <Erro>{erro}</Erro>
         <Rodape>
           <Button
@@ -863,9 +867,24 @@ export function DialogoSuspensas({ suspensas, aoRetomar, aoFechar }: { suspensas
 const TIPOS_FILA: Record<ItemFila["tipo"], string> = { venda: "Venda", recebimento: "Recebimento de crediário", movimento: "Sangria / suprimento" };
 
 /** O que este caixa fez sem internet e ainda não chegou ao servidor. */
-export function DialogoFila({ aoFechar }: { aoFechar: () => void }) {
+export function DialogoFila({ comPin, aoFechar }: { comPin: ComPin; aoFechar: () => void }) {
   const [fila, setFila] = useState<ItemFila[]>();
   const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string>();
+  // Só depois de 3 recusas: erro passageiro do servidor se resolve sozinho no próximo envio
+  const tirar = async (i: ItemFila) => {
+    setErro(undefined);
+    try {
+      await comPin(
+        "PIN do dono ou gerente",
+        (pin) => descartarDaFila(i, pin),
+        "O registro sai deste caixa e fica guardado na Auditoria do painel, para ser lançado à mão. O dinheiro dele vai aparecer como diferença no fechamento.",
+      );
+    } catch (e) {
+      setErro(msg(e));
+    }
+    carregar();
+  };
   const carregar = () => void filaAtual().then(setFila);
   useEffect(carregar, []);
   const valor = (i: ItemFila) => {
@@ -895,10 +914,16 @@ export function DialogoFila({ aoFechar }: { aoFechar: () => void }) {
                   Recusado pelo servidor ({i.tentativas}×): {i.erro} — fale com o dono ou o suporte; o registro continua guardado.
                 </span>
               )}
+              {i.erro && i.tentativas >= 3 && (
+                <button type="button" className="mt-1 text-xs font-semibold text-danger underline" onClick={() => void tirar(i)}>
+                  Tirar da fila com o PIN do dono ou gerente
+                </button>
+              )}
             </li>
           ))}
         </ul>
       )}
+      <Erro>{erro}</Erro>
       <Rodape>
         <Button
           variant="secondary"

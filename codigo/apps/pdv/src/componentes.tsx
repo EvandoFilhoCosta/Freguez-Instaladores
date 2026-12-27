@@ -1,6 +1,16 @@
 import { formatarDinheiro } from "@freguez/core";
 import { Button, cn } from "@freguez/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+/**
+ * O que sai na janela de impressão (sem impressora direta). Fica fora do app, direto no <body>: o diálogo
+ * modal é centralizado na página e, no driver de bobina (papel de 3 m), isso virava metros de papel em branco
+ * antes do cupom. Na impressão o resto da tela some (display:none) e isto começa no topo do papel.
+ */
+export function AreaImpressao({ children }: { children: ReactNode }) {
+  return createPortal(<div className="area-impressao font-mono text-[11px] leading-tight text-black">{children}</div>, document.body);
+}
 
 /** Diálogo do PDV: centralizado, fecha com Esc (Guia Visual 6.2). */
 export function Dialogo({

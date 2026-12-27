@@ -1,6 +1,6 @@
 import { formatarData, formatarDataHora, formatarDinheiro, formatarTelefone } from "@freguez/core";
 import { useEffect, useRef, useState } from "react";
-import { Button, Dialogo, Erro, Rodape } from "./componentes";
+import { AreaImpressao, Button, Dialogo, Erro, Rodape } from "./componentes";
 import { api } from "./api";
 import { cupomVenda, danfeNfce, imprimirCupom, lerConfigImpressao, type NotaDaVenda } from "./impressao";
 import type { Aparencia, Inicio, Recibo } from "./tipos";
@@ -69,6 +69,99 @@ export function DialogoRecibo({
     return () => clearInterval(t);
   }, [esperaNota]); // eslint-disable-line react-hooks/exhaustive-deps
   const end = loja.endereco ?? {};
+  // O mesmo cupom na tela (prévia) e na janela de impressão
+  const corpo = (
+    <>
+      <p className="text-center font-bold">{loja.nome}</p>
+      {end.rua && (
+        <p className="text-center">
+          {end.rua}
+          {end.numero ? `, ${end.numero}` : ""} {end.cidade ? `- ${end.cidade}` : ""}
+        </p>
+      )}
+      {loja.telefone && <p className="text-center">{formatarTelefone(loja.telefone)}</p>}
+      {linhas(textos.cabecalho).map((l, k) => (
+        <p key={k} className="text-center">
+          {l}
+        </p>
+      ))}
+      <p className="my-1 text-center">CUPOM NÃO FISCAL · VENDA {recibo.numero != null ? `#${recibo.numero}` : recibo.codigoOffline}</p>
+      <p>{formatarDataHora(new Date().toISOString())}</p>
+      <p>Vendedor: {recibo.vendedor}</p>
+      {recibo.cliente && <p>Cliente: {recibo.cliente}</p>}
+      <hr className="my-1 border-dashed border-ink" />
+      {recibo.itens.map((i, k) => (
+        <div key={k}>
+          <p>{i.descricao}</p>
+          <p className="flex justify-between">
+            <span>
+              {i.quantidade} × {formatarDinheiro(i.precoUnit)}
+              {i.desconto ? ` -${formatarDinheiro(i.desconto)}` : ""}
+            </span>
+            <span>{formatarDinheiro(i.total)}</span>
+          </p>
+        </div>
+      ))}
+      <hr className="my-1 border-dashed border-ink" />
+      <p className="flex justify-between">
+        <span>Subtotal</span>
+        <span>{formatarDinheiro(recibo.bruto)}</span>
+      </p>
+      {recibo.descontoTotal > 0 && (
+        <p className="flex justify-between">
+          <span>Descontos</span>
+          <span>-{formatarDinheiro(recibo.descontoTotal)}</span>
+        </p>
+      )}
+      <p className="flex justify-between text-sm font-bold">
+        <span>TOTAL</span>
+        <span>{formatarDinheiro(recibo.total)}</span>
+      </p>
+      {recibo.pagamentos.map((p, k) => (
+        <p key={k} className="flex justify-between">
+          <span>
+            {FORMAS[p.forma] ?? p.forma}
+            {p.parcelasCartao && p.parcelasCartao > 1 ? ` ${p.parcelasCartao}×` : ""}
+          </span>
+          <span>{formatarDinheiro(p.valor)}</span>
+        </p>
+      ))}
+      {recibo.troco > 0 && (
+        <p className="flex justify-between">
+          <span>Troco</span>
+          <span>{formatarDinheiro(recibo.troco)}</span>
+        </p>
+      )}
+      {recibo.parcelas.length > 0 && (
+        <>
+          <hr className="my-1 border-dashed border-ink" />
+          <p className="font-bold">CREDIÁRIO</p>
+          {recibo.parcelas.map((p) => (
+            <p key={p.numero} className="flex justify-between">
+              <span>
+                {p.numero}ª {formatarData(p.vencimento)}
+              </span>
+              <span>{formatarDinheiro(p.valor)}</span>
+            </p>
+          ))}
+          <p className="mt-2">Assinatura: ______________________</p>
+        </>
+      )}
+      {linhas(textos.trocas).length > 0 && (
+        <>
+          <hr className="my-1 border-dashed border-ink" />
+          {linhas(textos.trocas).map((l, k) => (
+            <p key={k}>{l}</p>
+          ))}
+        </>
+      )}
+      <div className="mt-2 text-center">
+        {(linhas(textos.rodape).length ? linhas(textos.rodape) : ["Obrigado pela preferência!"]).map((l, k) => (
+          <p key={k}>{l}</p>
+        ))}
+      </div>
+    </>
+  );
   return (
     <Dialogo titulo={recibo.numero != null ? `Venda #${recibo.numero} concluída` : "Venda guardada (sem internet)"} aoFechar={aoFechar} largura="max-w-md">
       {recibo.numero == null && (
@@ -95,96 +188,8 @@ export function DialogoRecibo({
       ) : (
         recibo.notaPedida && <p className="mb-3 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning">Nota pedida: o espelho está em Notas fiscais no painel.</p>
       )}
-      <div className="imprimir max-h-[50vh] overflow-auto rounded-md border border-dashed border-line p-3 font-mono text-[11px] leading-tight print:max-h-none print:border-0">
-        <p className="text-center font-bold">{loja.nome}</p>
-        {end.rua && (
-          <p className="text-center">
-            {end.rua}
-            {end.numero ? `, ${end.numero}` : ""} {end.cidade ? `- ${end.cidade}` : ""}
-          </p>
-        )}
-        {loja.telefone && <p className="text-center">{formatarTelefone(loja.telefone)}</p>}
-        {linhas(textos.cabecalho).map((l, k) => (
-          <p key={k} className="text-center">
-            {l}
-          </p>
-        ))}
-        <p className="my-1 text-center">CUPOM NÃO FISCAL · VENDA {recibo.numero != null ? `#${recibo.numero}` : recibo.codigoOffline}</p>
-        <p>{formatarDataHora(new Date().toISOString())}</p>
-        <p>Vendedor: {recibo.vendedor}</p>
-        {recibo.cliente && <p>Cliente: {recibo.cliente}</p>}
-        <hr className="my-1 border-dashed border-ink" />
-        {recibo.itens.map((i, k) => (
-          <div key={k}>
-            <p>{i.descricao}</p>
-            <p className="flex justify-between">
-              <span>
-                {i.quantidade} × {formatarDinheiro(i.precoUnit)}
-                {i.desconto ? ` -${formatarDinheiro(i.desconto)}` : ""}
-              </span>
-              <span>{formatarDinheiro(i.total)}</span>
-            </p>
-          </div>
-        ))}
-        <hr className="my-1 border-dashed border-ink" />
-        <p className="flex justify-between">
-          <span>Subtotal</span>
-          <span>{formatarDinheiro(recibo.bruto)}</span>
-        </p>
-        {recibo.descontoTotal > 0 && (
-          <p className="flex justify-between">
-            <span>Descontos</span>
-            <span>-{formatarDinheiro(recibo.descontoTotal)}</span>
-          </p>
-        )}
-        <p className="flex justify-between text-sm font-bold">
-          <span>TOTAL</span>
-          <span>{formatarDinheiro(recibo.total)}</span>
-        </p>
-        {recibo.pagamentos.map((p, k) => (
-          <p key={k} className="flex justify-between">
-            <span>
-              {FORMAS[p.forma] ?? p.forma}
-              {p.parcelasCartao && p.parcelasCartao > 1 ? ` ${p.parcelasCartao}×` : ""}
-            </span>
-            <span>{formatarDinheiro(p.valor)}</span>
-          </p>
-        ))}
-        {recibo.troco > 0 && (
-          <p className="flex justify-between">
-            <span>Troco</span>
-            <span>{formatarDinheiro(recibo.troco)}</span>
-          </p>
-        )}
-        {recibo.parcelas.length > 0 && (
-          <>
-            <hr className="my-1 border-dashed border-ink" />
-            <p className="font-bold">CREDIÁRIO</p>
-            {recibo.parcelas.map((p) => (
-              <p key={p.numero} className="flex justify-between">
-                <span>
-                  {p.numero}ª {formatarData(p.vencimento)}
-                </span>
-                <span>{formatarDinheiro(p.valor)}</span>
-              </p>
-            ))}
-            <p className="mt-2">Assinatura: ______________________</p>
-          </>
-        )}
-        {linhas(textos.trocas).length > 0 && (
-          <>
-            <hr className="my-1 border-dashed border-ink" />
-            {linhas(textos.trocas).map((l, k) => (
-              <p key={k}>{l}</p>
-            ))}
-          </>
-        )}
-        <div className="mt-2 text-center">
-          {(linhas(textos.rodape).length ? linhas(textos.rodape) : ["Obrigado pela preferência!"]).map((l, k) => (
-            <p key={k}>{l}</p>
-          ))}
-        </div>
-      </div>
+      <div className="max-h-[50vh] overflow-auto rounded-md border border-dashed border-line p-3 font-mono text-[11px] leading-tight">{corpo}</div>
+      <AreaImpressao>{corpo}</AreaImpressao>
       <Erro>{erroImp}</Erro>
       <Rodape>
         {nota?.status === "emitida" && nota.tipo === "NFC-e" && (

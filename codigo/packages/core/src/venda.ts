@@ -112,7 +112,7 @@ function somarDias(data: string, dias: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Recebível da maquininha (Ton manual): quanto cai, quando e a taxa aplicada. */
+/** Recebível da maquininha (valor digitado nela): quanto cai, quando e a taxa aplicada. */
 export function recebivelCartao(
   forma: "debito" | "credito",
   valor: number,

@@ -580,8 +580,8 @@ export function Venda({ inicio, catalogo, recarregar }: { inicio: Inicio; catalo
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 gap-4 p-4 xl:grid-cols-[62fr_38fr]">
-        <section className="flex min-h-0 flex-col gap-3">
+      <div className="grid min-h-0 flex-1 gap-4 p-4 max-lg:overflow-auto lg:grid-cols-[62fr_38fr]">
+        <section className="flex min-h-0 flex-col max-lg:min-h-96 gap-3">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -832,7 +832,7 @@ export function Venda({ inicio, catalogo, recarregar }: { inicio: Inicio; catalo
       {dialogo === "fechar" && <DialogoFechar comPin={comPin} aoFechar={fechar} aoFechado={() => void recarregar()} />}
       {dialogo === "troca" && <DialogoTroca comPin={comPin} aoFechar={fechar} aoConcluir={(msg) => avisar(msg, "ok")} />}
       {dialogo === "suspensas" && <DialogoSuspensas suspensas={suspensas} aoRetomar={(s) => void retomar(s)} aoFechar={fechar} />}
-      {dialogo === "fila" && <DialogoFila aoFechar={fechar} />}
+      {dialogo === "fila" && <DialogoFila comPin={comPin} aoFechar={fechar} />}
       {dialogo === "projeto" && (
         <DialogoProjeto
           atual={projeto}
